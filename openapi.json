@@ -1,0 +1,519 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "Daily Diet API",
+        "description": "API RESTful para controle de dieta diária, permitindo o gerenciamento de refeições e acompanhamento de métricas nutricionais.",
+        "version": "1.0.0",
+        "contact": {
+            "name": "API Support"
+        }
+    },
+    "servers": [
+        {
+            "url": "http://localhost:3333/api",
+            "description": "Servidor de desenvolvimento"
+        }
+    ],
+    "tags": [
+        {
+            "name": "Users",
+            "description": "Gerenciamento de usuários"
+        },
+        {
+            "name": "Meals",
+            "description": "Gerenciamento de refeições"
+        }
+    ],
+    "paths": {
+        "/users": {
+            "post": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Criar novo usuário",
+                "description": "Cria um novo usuário e define o cookie de sessão para autenticação",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "name",
+                                    "email"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "João Silva"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "joao@example.com"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Usuário criado com sucesso",
+                        "headers": {
+                            "Set-Cookie": {
+                                "schema": {
+                                    "type": "string",
+                                    "example": "sessionId=uuid; Path=/; Max-Age=604800"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Usuário já existe",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                },
+                                "example": {
+                                    "error": "User already exists"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/meals": {
+            "post": {
+                "tags": [
+                    "Meals"
+                ],
+                "summary": "Criar nova refeição",
+                "description": "Registra uma nova refeição para o usuário autenticado",
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MealInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Refeição criada com sucesso"
+                    },
+                    "401": {
+                        "description": "Não autenticado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "Meals"
+                ],
+                "summary": "Listar todas as refeições",
+                "description": "Retorna todas as refeições do usuário autenticado, ordenadas por data (mais recentes primeiro)",
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Lista de refeições",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "meals": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Meal"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/meals/{id}": {
+            "get": {
+                "tags": [
+                    "Meals"
+                ],
+                "summary": "Obter refeição específica",
+                "description": "Retorna os detalhes de uma refeição específica do usuário autenticado",
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "ID da refeição"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Detalhes da refeição",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "meal": {
+                                            "$ref": "#/components/schemas/Meal"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Refeição não encontrada",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Meals"
+                ],
+                "summary": "Atualizar refeição",
+                "description": "Atualiza os dados de uma refeição existente. Todos os campos são opcionais.",
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "ID da refeição"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MealUpdate"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Refeição atualizada com sucesso"
+                    },
+                    "401": {
+                        "description": "Não autenticado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Refeição não encontrada",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Meals"
+                ],
+                "summary": "Deletar refeição",
+                "description": "Remove uma refeição do usuário autenticado",
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "description": "ID da refeição"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Refeição deletada com sucesso"
+                    },
+                    "401": {
+                        "description": "Não autenticado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Refeição não encontrada",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/meals/metrics": {
+            "get": {
+                "tags": [
+                    "Meals"
+                ],
+                "summary": "Obter métricas do usuário",
+                "description": "Retorna estatísticas sobre as refeições do usuário autenticado",
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Métricas do usuário",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Metrics"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "cookieAuth": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "sessionId",
+                "description": "Cookie de sessão obtido ao criar um usuário"
+            }
+        },
+        "schemas": {
+            "MealInput": {
+                "type": "object",
+                "required": [
+                    "name",
+                    "description",
+                    "dateTime",
+                    "isOnDiet"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "example": "Café da Manhã"
+                    },
+                    "description": {
+                        "type": "string",
+                        "example": "Pão integral com ovo e café"
+                    },
+                    "dateTime": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-02-03T08:00:00"
+                    },
+                    "isOnDiet": {
+                        "type": "boolean",
+                        "example": true
+                    }
+                }
+            },
+            "MealUpdate": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "example": "Café da Manhã Reforçado"
+                    },
+                    "description": {
+                        "type": "string",
+                        "example": "Pão integral com ovo, café e frutas"
+                    },
+                    "dateTime": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-02-03T08:30:00"
+                    },
+                    "isOnDiet": {
+                        "type": "boolean",
+                        "example": true
+                    }
+                }
+            },
+            "Meal": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    "user_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "550e8400-e29b-41d4-a716-446655440001"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Café da Manhã"
+                    },
+                    "description": {
+                        "type": "string",
+                        "example": "Pão integral com ovo e café"
+                    },
+                    "date_time": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-02-03T08:00:00.000Z"
+                    },
+                    "is_on_diet": {
+                        "type": "integer",
+                        "enum": [
+                            0,
+                            1
+                        ],
+                        "example": 1
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-02-03T11:00:00.000Z"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-02-03T11:00:00.000Z"
+                    }
+                }
+            },
+            "Metrics": {
+                "type": "object",
+                "properties": {
+                    "totalMeals": {
+                        "type": "integer",
+                        "description": "Total de refeições registradas",
+                        "example": 10
+                    },
+                    "totalMealsOnDiet": {
+                        "type": "integer",
+                        "description": "Total de refeições dentro da dieta",
+                        "example": 8
+                    },
+                    "totalMealsOffDiet": {
+                        "type": "integer",
+                        "description": "Total de refeições fora da dieta",
+                        "example": 2
+                    },
+                    "bestSequenceOnDiet": {
+                        "type": "integer",
+                        "description": "Melhor sequência consecutiva de refeições dentro da dieta",
+                        "example": 5
+                    }
+                }
+            },
+            "Error": {
+                "type": "object",
+                "properties": {
+                    "error": {
+                        "type": "string",
+                        "example": "Error message"
+                    }
+                }
+            }
+        }
+    }
+}
