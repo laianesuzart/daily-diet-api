@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Database
+**/*.db
+db/*.sqlite
+db/*.sqlite-journal
+
+# Environment
+.env
+.env.test
+
+# Build
+build/
